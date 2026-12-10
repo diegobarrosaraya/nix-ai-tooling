@@ -22,8 +22,13 @@ let
   jsonFormat = pkgs.formats.json { };
   mkLauncher = import ./account-launcher.nix { inherit pkgs lib; };
 
-  # Merge shared MCP servers with any Claude-specific extras
-  mcpServersConfig = mcpCfg.standardFormat.mcpServers // cfg.extraMcpServers;
+  # Merge shared MCP servers with any Claude-specific extras, unless the
+  # default profile is pinned to its own set.
+  mcpServersConfig =
+    if cfg.defaultMcpServers != null then
+      cfg.defaultMcpServers
+    else
+      mcpCfg.standardFormat.mcpServers // cfg.extraMcpServers;
 
   # Generate the MCP servers JSON file (used by activation script)
   mcpServersJson = jsonFormat.generate "claude-code-mcp-servers.json" mcpServersConfig;
@@ -123,6 +128,17 @@ in
             };
           };
         }
+      '';
+    };
+
+    defaultMcpServers = lib.mkOption {
+      type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+      default = null;
+      description = ''
+        When set, the default profile (~/.claude, the plain `claude` command)
+        gets exactly these MCP servers instead of the shared set plus
+        extraMcpServers. Use it to keep work servers out of the default
+        profile and give them to a named profile instead.
       '';
     };
 
