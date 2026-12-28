@@ -294,7 +294,12 @@ in
         let
           mk = name: exe: mkLauncher {
             inherit name exe;
-            fixed.CLAUDE_CONFIG_DIR = p.configDir;
+            fixed = {
+              CLAUDE_CONFIG_DIR = p.configDir;
+              # SDK stream-json mode (Orca chats) skips claude.ai connectors unless this is set.
+              # settings.json "env" is read too late, so it has to be in the launcher.
+              ENABLE_CLAUDEAI_MCP_SERVERS = "1";
+            };
             env = lib.optionalAttrs (p.tokenFile != null) { CLAUDE_CODE_OAUTH_TOKEN = p.tokenFile; };
           };
         in
